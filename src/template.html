@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graphics Cheat Sheet</title>
+<meta name="claude:search" content="ゲームグラフィックス技術のチートシート。WebGPUの実シェーダーで動く15のデモを、中央のハンドルで左右比較できる。PBR、シャドウマップ、SSAO、TAA、Bloom、SSGIなどを、日本語の解説とAI向けのプロンプト用1行つきで紹介する。暗い背景の用語集風ページ。">
+<meta name="theme-color" content="#07070b">
+<style>
+:root{color-scheme:dark;--bg:#07070b;--panel:#0f0f16;--line:#1f1f2b;--tx:#e6e6ee;--mut:#8a8a9c;--acc:#c8ff4d;--acc2:#6ad1ff;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+header{padding:72px 0 28px;border-bottom:1px solid var(--line)}
+.kicker{font:12px var(--mono);letter-spacing:.14em;color:var(--acc);text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.12;margin:10px 0 16px;letter-spacing:-.01em;font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{color:var(--mut);max-width:720px;margin:0}
+.lead b{color:var(--tx);font-weight:600}
+#gpuwarn{display:none;margin-top:18px;padding:12px 16px;border:1px solid #ff6a5a55;background:#ff6a5a14;color:#ffb4a8;border-radius:8px}
+.nogpu #gpuwarn{display:block}
+nav#nav{position:sticky;top:0;z-index:20;background:#07070bdd;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav#nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 24px;scrollbar-width:none}
+nav#nav a{white-space:nowrap;text-decoration:none;font-size:13px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;color:var(--mut)}
+nav#nav a:hover{color:var(--tx);border-color:#3a3a4c}
+nav#nav a span{font:11px var(--mono);margin-left:6px;color:var(--acc)}
+.cat{padding:56px 0 8px}
+.cat-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:22px}
+.cat-head h2{margin:0;font-size:24px}
+.cat-head .en{font:12px var(--mono);color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.cat-head p{flex-basis:100%;margin:0;color:var(--mut);font-size:14px}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:22px;color:var(--mut);font-size:14px;text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 28px;overflow:hidden;scroll-margin-top:64px}
+.card .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:18px 22px 14px}
+.card .no{font:600 13px var(--mono);color:var(--acc)}
+.card h3{margin:0;font-size:21px;letter-spacing:-.005em}
+.card .tag{color:var(--mut);font-size:14px}
+.stage{position:relative;aspect-ratio:16/9;background:#000;touch-action:pan-y;cursor:grab;user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lab{position:absolute;top:10px;font:12px var(--mono);padding:3px 9px;border-radius:6px;background:#000a;color:#fff;pointer-events:none;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab.l{left:10px}.lab.r{right:10px;color:var(--acc)}
+.split{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fffc;pointer-events:none;box-shadow:0 0 0 1px #0006}
+.split i{position:absolute;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008}
+.split i::before,.split i::after{content:"";position:absolute;top:9px;border:5px solid transparent}
+.split i::before{left:3px;border-right-color:#111}.split i::after{right:3px;border-left-color:#111}
+.hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:12px;color:#fffb;background:#0009;padding:3px 10px;border-radius:99px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
+.err{position:absolute;inset:auto 10px 10px 10px;color:#ffb4a8;font:12px var(--mono);white-space:pre-wrap}
+.nogpu .stage::after{content:"WebGPU非対応";position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b0b11;font-size:13px;color:var(--mut)}
+.ctl select{background:#161620;color:var(--tx);border:1px solid #2a2a38;border-radius:6px;padding:3px 6px;font:13px inherit;margin-left:6px}
+.ctl .side select{border-color:#3a3a4c}
+.ctl .rg{display:flex;align-items:center;gap:8px}
+.ctl input[type=range]{width:120px;accent-color:var(--acc)}
+.ctl output{font:12px var(--mono);color:var(--tx);min-width:44px}
+.ctl .ck input{accent-color:var(--acc);margin-right:6px;vertical-align:-2px}
+.spin{margin-left:auto;background:none;border:1px solid #2a2a38;color:var(--mut);border-radius:6px;width:30px;height:28px;cursor:pointer;font-size:15px}
+.spin.on{color:var(--acc);border-color:#c8ff4d66}
+.body{padding:18px 22px 22px;display:grid;gap:14px}
+.desc p{margin:0 0 8px}.desc p:last-child{margin:0}
+.desc b{color:#fff;font-weight:600}
+.prompt{border:1px solid #2a2a38;border-radius:10px;overflow:hidden;background:#0a0a10}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid #1d1d28;font:11px var(--mono);color:var(--acc);letter-spacing:.08em;text-transform:uppercase}
+.copy{background:#1a1a24;border:1px solid #2e2e3e;color:var(--tx);font:11px var(--mono);border-radius:5px;padding:2px 9px;cursor:pointer}
+.prompt code{display:block;padding:12px 14px;font:13px/1.6 var(--mono);color:#d9e6ff;white-space:pre-wrap}
+.goes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.goes span{font:11px var(--mono);color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin-right:4px}
+.goes a{text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--acc2)}
+.note{font-size:13px;color:var(--mut);border-left:2px solid #3a3a4c;padding-left:10px}
+#rm{padding:64px 0 40px;border-top:1px solid var(--line);margin-top:40px}
+#rm h2{margin:0 0 4px;font-size:24px}
+#rm-count{color:var(--mut);font:13px var(--mono);margin:0 0 24px}
+#roadmap{columns:3 260px;column-gap:28px}
+.rm-cat{break-inside:avoid;margin-bottom:22px}
+.rm-cat h4{margin:0 0 6px;font-size:14px}
+.rm-cat ul{list-style:none;margin:0;padding:0;font-size:13px}
+.rm-cat li{padding:2px 0;color:#5f5f70;display:flex;justify-content:space-between;border-bottom:1px solid #13131b}
+.rm-cat li.on{color:var(--tx)}
+.rm-cat li.on a{text-decoration:none}
+.rm-cat li.on a::before{content:"● ";color:var(--acc);font-size:10px}
+.rm-cat li b{font:11px var(--mono);color:var(--acc);font-weight:400}
+.rm-foot{color:var(--mut);font-size:12px;margin-top:6px}
+#guide{padding:36px 0 44px;border-bottom:1px solid var(--line)}
+#guide h2{margin:0 0 4px;font-size:22px}
+#guide .sub{margin:0 0 22px;color:var(--mut);font-size:14px}
+.gd{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.gd{grid-template-columns:minmax(0,1fr)}}
+.mock{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:visible;font-size:12px}
+.mock .m-hd{display:flex;gap:10px;align-items:baseline;padding:12px 16px}
+.mock .m-hd b{font:600 12px var(--mono);color:var(--acc)}.mock .m-hd strong{font-size:15px}.mock .m-hd span{color:var(--mut)}
+.mock .m-st{position:relative;aspect-ratio:16/8;background:linear-gradient(90deg,#2a2a33 0 50%,#2d3a1c 50% 100%);overflow:hidden}
+.mock .m-st::before{content:"";position:absolute;left:22%;top:28%;width:22%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bbb,#555 60%,#222)}
+.mock .m-st::after{content:"";position:absolute;left:56%;top:28%;width:22%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c8ff4d 45%,#2b3a10 75%)}
+.mock .m-lab{position:absolute;top:8px;font:11px var(--mono);background:#000a;padding:2px 7px;border-radius:5px}
+.mock .m-sp{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff;z-index:1}
+.mock .m-sp i{position:absolute;top:50%;left:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:#fff}
+.mock .m-ct{display:flex;flex-wrap:wrap;gap:8px 14px;padding:9px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b0b11;color:var(--mut)}
+.mock .m-ct u{text-decoration:none;border:1px solid #3a3a4c;border-radius:5px;padding:1px 7px;color:var(--tx)}
+.mock .m-ct em{font-style:normal;display:inline-block;width:60px;height:4px;border-radius:2px;background:var(--acc);vertical-align:middle;margin-left:6px}
+.mock .m-bd{padding:12px 16px 14px;display:grid;gap:9px}
+.mock .m-ln{height:7px;border-radius:4px;background:#22222e}
+.mock .m-pr{border:1px solid #2a2a38;border-radius:8px;background:#0a0a10;padding:6px 10px;font:11px var(--mono);color:#d9e6ff;display:flex;justify-content:space-between;gap:10px}
+.mock .m-pr span{color:var(--acc)}
+.mock .m-gw{display:flex;gap:6px}.mock .m-gw u{text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:0 8px;color:var(--acc2)}
+.pin{position:absolute;z-index:3;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#07070b;font:700 13px/24px var(--mono);text-align:center;box-shadow:0 0 0 3px #07070b}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:g}
+.legend li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:14px;line-height:1.6}
+.legend li::before{counter-increment:g;content:counter(g);width:24px;height:24px;border-radius:50%;background:var(--acc);color:#07070b;font:700 13px/24px var(--mono);text-align:center}
+.legend b{color:#fff}
+.legend small{display:block;color:var(--mut);font-size:13px}
+.go{display:inline-block;margin-top:18px;padding:9px 16px;border-radius:8px;background:var(--acc);color:#07070b;font-weight:700;text-decoration:none;font-size:14px}
+.new{font:700 10px var(--mono);color:#07070b;background:var(--acc);border-radius:4px;padding:1px 6px;letter-spacing:.05em;font-style:normal;align-self:center}
+.rm-cat li .new{margin-left:auto;margin-right:8px}
+#log{padding:8px 0 40px}
+#log h2{margin:0 0 14px;font-size:20px}
+#changelog{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+#changelog>li{display:grid;grid-template-columns:64px 100px minmax(0,1fr);gap:4px 12px;font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+#changelog>li>b{font:700 14px var(--mono);color:var(--acc)}
+#changelog time{font:13px var(--mono);color:var(--mut)}
+#changelog ul{margin:0;padding-left:18px;color:var(--tx)}
+@media (max-width:600px){#changelog>li{grid-template-columns:64px minmax(0,1fr)}#changelog ul{grid-column:1/-1}}
+footer{padding:30px 0 60px;color:#55556a;font-size:12px;border-top:1px solid var(--line)}
+@media (max-width:640px){.wrap{padding:0 14px}.card .hd,.ctl,.body{padding-left:14px;padding-right:14px}.ctl input[type=range]{width:90px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="kicker">Real-time Graphics Cheat Sheet · WebGPU · <span data-ver></span></div>
+  <h1>ゲームグラフィックスの用語を、<br><em>動くシェーダー</em>で覚える。</h1>
+  <p class="lead">AIにシェーダーを書かせると、結果はプロンプトに入れた用語の精度で決まる。各項目は<b>WebGPUの実シェーダー</b>で動き、画面中央のハンドルを動かして<b>手法の有無や違いを左右で比較</b>できる。下にあるのが、プロンプトにそのまま貼れる1行。</p>
+  <div id="gpuwarn"></div>
+</div></header>
+<section id="guide"><div class="wrap">
+  <h2>画面の見方</h2>
+  <p class="sub">各項目は同じ構成のカードになっている。上から「名前 → 動くデモ → 操作 → 解説 → プロンプト用の1行」の順。</p>
+  <div class="gd">
+    <div class="mock" aria-hidden="true">
+      <div class="m-hd"><b>01</b><strong>用語名</strong><span>ひとことで言うと</span></div>
+      <div class="m-st"><span class="m-lab" style="left:8px">左の手法</span><span class="m-lab" style="right:8px;color:var(--acc)">右の手法</span><div class="m-sp"><i></i></div></div>
+      <div class="m-ct"><span>左 <u>手法A ▾</u></span><span>右 <u>手法B ▾</u></span><span>パラメータ<em></em></span><span>表示 <u>通常 ▾</u></span><span style="margin-left:auto"><u>⟳</u></span></div>
+      <div class="m-bd"><div class="m-ln" style="width:96%"></div><div class="m-ln" style="width:88%"></div><div class="m-ln" style="width:62%"></div>
+        <div class="m-pr"><span>PROMPT BIT</span>Use Blinn-Phong specular on top of… <u style="text-decoration:none;border:1px solid #2e2e3e;border-radius:4px;padding:0 6px">copy</u></div>
+        <div class="m-gw"><span style="color:var(--mut)">GOES WITH</span><u>関連項目</u><u>関連項目</u></div></div>
+      <span class="pin" style="left:-10px;top:8px">1</span>
+      <span class="pin" style="left:14%;top:30%">2</span>
+      <span class="pin" style="left:calc(50% + 14px);top:calc(12% + 46px)">3</span>
+      <span class="pin" style="left:-10px;top:calc(var(--y,0px) + 63%)">4</span>
+      <span class="pin" style="right:-10px;top:63%">5</span>
+      <span class="pin" style="left:-10px;top:74%">6</span>
+      <span class="pin" style="left:-10px;top:86%">7</span>
+      <span class="pin" style="left:-10px;top:93%">8</span>
+    </div>
+    <ol class="legend">
+      <li><div><b>番号と用語名</b><small>右のひとことが、その技術の要点。</small></div></li>
+      <li><div><b>ライブデモ</b><small>WebGPUの実シェーダーで描画している。ドラッグで視点を回転。</small></div></li>
+      <li><div><b>比較ハンドル</b><small>白い縦線を左右にドラッグすると、比べる範囲が変わる。上の2つのラベルが、それぞれの側の手法。</small></div></li>
+      <li><div><b>左右の手法を選ぶ</b><small>「左」「右」のプルダウンで、比べる手法を入れ替える（OFF/ONや、SSAO/GTAOなど）。</small></div></li>
+      <li><div><b>パラメータと表示</b><small>スライダーで値を変えると即座に反映される。「表示」ではAOバッファなどの中間結果を見られる。⟳は自動回転のON/OFF。</small></div></li>
+      <li><div><b>解説</b><small>何をしていて、どこを見ると違いがわかるか。</small></div></li>
+      <li><div><b>prompt bit（プロンプト用の1行）</b><small>AIにシェーダーを書かせるとき、そのまま貼れる英文。copyボタンでコピーできる。</small></div></li>
+      <li><div><b>Goes with</b><small>一緒に使うことが多い関連項目へのリンク。</small></div></li>
+    </ol>
+  </div>
+  <a class="go" href="#lighting-models">01から触ってみる ↓</a>
+</div></section>
+<nav id="nav"><div class="wrap"></div></nav>
+<main class="wrap" id="demos"></main>
+<section class="wrap" id="rm">
+  <h2>全体ロードマップ</h2>
+  <p id="rm-count"></p>
+  <div id="roadmap"></div>
+  <p class="rm-foot">※ WebGPUにはGeometry ShaderとTessellationのステージがないため、計算シェーダーで再現する予定。ハードウェアレイトレーシングを使う手法は対象外。</p>
+</section>
+<section class="wrap" id="log">
+  <h2>更新履歴</h2>
+  <ol id="changelog"></ol>
+</section>
+<footer><div class="wrap"><span data-ver></span> — すべてのデモは1ファイルのWGSLとJavaScriptで動作。</div></footer>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
